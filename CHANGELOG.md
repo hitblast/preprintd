@@ -2,6 +2,14 @@
 
 Active since `v0.1.0`.
 
+### v0.9.5
+
+- `LAST_UPDATE_CHECK` now holds an `AtomicU64` instead of a `LazyLock<Mutex<Option<u64>>>`.
+- `Updater::is_latest()` now samples time only _after_ `Update.is_update_available()?` is done executing.
+- The updater backend given out by `Updater::get_update_backend()` now has a timeout for all checks.
+- Removed unused dependency: `hmac`
+- Upgraded several different dependencies to their later versions.
+
 ### v0.9.4
 
 - Updated `uuid` to `1.29.2`.

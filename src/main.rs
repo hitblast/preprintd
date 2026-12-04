@@ -144,11 +144,7 @@ fn hdrs() -> Result<HeaderMap> {
     let mut map: HeaderMap = HeaderMap::new();
     let jobs: String = JOBS_COMPLETED.load(Ordering::Relaxed).to_string();
 
-    let last_update_check = LAST_UPDATE_CHECK
-        .lock()
-        .map_err(|_| anyhow::anyhow!("last update check mutex lock poisoned"))?
-        .unwrap_or(0)
-        .to_string();
+    let last_update_check = LAST_UPDATE_CHECK.load(Ordering::Relaxed).to_string();
 
     let iter = [
         ("User-Agent", HeaderValue::from_str(&AGENT)?),

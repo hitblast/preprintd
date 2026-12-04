@@ -1,15 +1,14 @@
-use std::env;
-use std::sync::{LazyLock, Mutex};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use anyhow::{Result, anyhow};
+use anyhow::Result;
 use self_update::backends::github::Update;
 use self_update::cargo_crate_version;
 
 use crate::types::LogLevel;
 
-pub static LAST_UPDATE_CHECK: LazyLock<Mutex<Option<u64>>> = LazyLock::new(|| Mutex::new(None));
+pub static LAST_UPDATE_CHECK: AtomicU64 = AtomicU64::new(0);
 
 fn get_update_backend() -> Result<Update> {
     let update = self_update::backends::github::Update::configure()
@@ -18,6 +17,7 @@ fn get_update_backend() -> Result<Update> {
         .bin_name("preprintd")
         .target(self_update::get_target())
         .current_version(cargo_crate_version!())
+        .timeout(Duration::from_secs(30))
         .no_confirm(true)
         .show_output(false)
         .build()?;
@@ -26,17 +26,15 @@ fn get_update_backend() -> Result<Update> {
 }
 
 fn is_latest() -> Result<bool> {
-    let mut last_check = LAST_UPDATE_CHECK
-        .lock()
-        .map_err(|_| anyhow!("last update check mutex lock poisoned"))?;
+    let target = self_update::get_target();
+    let update_available = get_update_backend()?
+        .is_update_available()?
+        .is_some_and(|release| release.has_target_asset(target));
 
-    let now = SystemTime::now();
-    let duration_since_last_check = now.duration_since(UNIX_EPOCH)?.as_secs();
+    let timestamp = SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs();
+    LAST_UPDATE_CHECK.store(timestamp, Ordering::Relaxed);
 
-    let is_latest = get_update_backend()?.is_update_available()?.is_none();
-    *last_check = Some(duration_since_last_check);
-
-    Ok(is_latest)
+    Ok(!update_available)
 }
 
 fn apply_update_and_restart() -> Result<bool> {
