@@ -2,6 +2,10 @@
 
 Active since `v0.1.0`.
 
+### v0.9.6
+
+- Updated a number of dependencies (automatic).
+
 ### v0.9.5
 
 - `LAST_UPDATE_CHECK` now holds an `AtomicU64` instead of a `LazyLock<Mutex<Option<u64>>>`.
